@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RUIN CLIENT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #111111;
+    --white: #ffffff;
+    --muted: #555555;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'DM Mono', monospace;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CURSOR */
+  .cursor {
+    position: fixed;
+    width: 10px; height: 10px;
+    background: white;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: transform 0.15s ease;
+    mix-blend-mode: difference;
+  }
+  .cursor-trail {
+    position: fixed;
+    width: 30px; height: 30px;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%,-50%);
+    transition: left 0.1s ease, top 0.1s ease;
+    mix-blend-mode: difference;
+  }
+
+  /* NOISE */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 100; opacity: 0.5;
+  }
+
+  /* ── STATUS BAR ── */
+  .status-bar {
+    position: relative;
+    z-index: 200;
+    background: #0c0c0c;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    padding: 0.58rem 3rem;
+    display: flex;
+    align-items: center;
+    gap: 1.8rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.22em;
+    color: var(--muted);
+    text-transform: uppercase;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .status-bar::-webkit-scrollbar { display: none; }
+
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .status-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 7px rgba(34,197,94,0.9);
+    animation: blink 2s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+  .s-sep { color: #252525; flex-shrink: 0; }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 150;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.1rem 3rem;
+    background: rgba(17,17,17,0.97);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    backdrop-filter: blur(14px);
+  }
+
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.35rem;
+    letter-spacing: 0.3em;
+    color: var(--white);
+    text-decoration: none;
+  }
+  .nav-logo span {
+    color: var(--muted);
+    font-size: 0.68em;
+    letter-spacing: 0.2em;
+    margin-left: 0.4em;
+  }
+
+  .nav-discord {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--white);
+    text-decoration: none;
+    padding: 0.5rem 1.3rem;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.04);
+    transition: all 0.25s ease;
+  }
+  .nav-discord:hover {
+    background: rgba(255,255,255,0.09);
+    border-color: rgba(255,255,255,0.32);
+    box-shadow: 0 0 24px rgba(255,255,255,0.07);
+    transform: scale(1.03);
+  }
+
+  /* ── HERO ── */
+  #hero {
+    min-height: 91vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    position: relative;
+    padding: 0 2rem 4rem;
+    overflow: hidden;
+  }
+
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 20%, transparent 100%);
+    animation: grid-drift 22s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  @keyframes grid-drift {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-18px); }
+  }
+
+  .hero-glow {
+    position: absolute;
+    width: 700px; height: 350px;
+    background: radial-gradient(ellipse, rgba(255,255,255,0.034) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    pointer-events: none;
+    animation: pulse-glow 4.5s ease-in-out infinite alternate;
+  }
+  @keyframes pulse-glow {
+    0% { opacity: 0.5; transform: translate(-50%,-50%) scale(1); }
+    100% { opacity: 1; transform: translate(-50%,-50%) scale(1.1); }
+  }
+
+  .hero-eyebrow {
+    font-size: 0.64rem;
+    letter-spacing: 0.42em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+    opacity: 0;
+    animation: fade-up 0.8s ease forwards 0.2s;
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(6rem, 18vw, 14rem);
+    line-height: 0.88;
+    letter-spacing: 0.05em;
+    position: relative;
+    opacity: 0;
+    animation: fade-up 1s ease forwards 0.4s;
+  }
+  .hero-title-inner {
+    display: block;
+    background: linear-gradient(175deg, #ffffff 35%, #444 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-title-sub {
+    display: block;
+    font-size: 0.37em;
+    letter-spacing: 0.5em;
+    background: linear-gradient(90deg, #2a2a2a, #777, #2a2a2a);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-top: 0.25em;
+  }
+
+  .hero-desc {
+    font-size: 0.76rem;
+    letter-spacing: 0.18em;
+    color: #3d3d3d;
+    margin-top: 2.5rem;
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fade-up 0.8s ease forwards 0.7s;
+  }
+
+  .hero-cta {
+    margin-top: 3rem;
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    opacity: 0;
+    animation: fade-up 0.8s ease forwards 0.9s;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: #111;
+    background: var(--white);
+    padding: 0.85rem 2.2rem;
+    border-radius: 999px;
+    transition: all 0.25s ease;
+  }
+  .btn-primary:hover {
+    transform: scale(1.04);
+    box-shadow: 0 0 35px rgba(255,255,255,0.22), 0 0 70px rgba(255,255,255,0.08);
+  }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--white);
+    padding: 0.85rem 2.2rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+    transition: all 0.25s ease;
+  }
+  .btn-ghost:hover {
+    background: rgba(255,255,255,0.06);
+    border-color: rgba(255,255,255,0.36);
+    transform: scale(1.04);
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 2rem; left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    opacity: 0;
+    animation: fade-in 1s ease forwards 1.6s;
+  }
+  .scroll-hint span {
+    font-size: 0.56rem;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .scroll-line {
+    width: 1px; height: 38px;
+    background: linear-gradient(to bottom, rgba(255,255,255,0.28), transparent);
+    animation: s-pulse 2s ease-in-out infinite;
+  }
+  @keyframes s-pulse { 0%,100% { opacity: 0.3; } 50% { opacity: 1; } }
+
+  /* ── DIVIDER ── */
+  .divider {
+    width: 100%; height: 1px;
+    background: linear-gradient(to right, transparent, rgba(255,255,255,0.07), transparent);
+  }
+
+  /* ── ABOUT ── */
+  #about {
+    padding: 8rem 3rem;
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6rem;
+    align-items: center;
+  }
+
+  .about-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.4em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .about-label::before {
+    content: '';
+    width: 26px; height: 1px;
+    background: var(--muted);
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .about-heading {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.9rem, 3.2vw, 2.8rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+    background: linear-gradient(135deg, #fff 0%, #555 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .about-text {
+    font-size: 0.78rem;
+    line-height: 1.95;
+    color: #505050;
+    letter-spacing: 0.02em;
+  }
+  .about-text strong { color: #8a8a8a; font-weight: 500; }
+
+  .about-visual {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ruin-emblem {
+    width: 200px; height: 200px;
+    position: relative;
+  }
+  .emblem-ring {
+    position: absolute; inset: 0;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 50%;
+    animation: spin-slow 20s linear infinite;
+  }
+  .emblem-ring-2 {
+    position: absolute; inset: 20px;
+    border: 1px solid rgba(255,255,255,0.04);
+    border-top-color: rgba(255,255,255,0.18);
+    border-radius: 50%;
+    animation: spin-slow 14s linear infinite reverse;
+  }
+  .emblem-ring-3 {
+    position: absolute; inset: 40px;
+    border: 1px solid rgba(255,255,255,0.05);
+    border-right-color: rgba(255,255,255,0.14);
+    border-radius: 50%;
+    animation: spin-slow 8s linear infinite;
+  }
+  @keyframes spin-slow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .emblem-core {
+    position: absolute; inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.6rem;
+    letter-spacing: 0.15em;
+    background: linear-gradient(180deg, #fff 0%, #444 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ── MODULES ── */
+  #modules {
+    padding: 6rem 3rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: 3.5rem;
+  }
+  .section-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.4em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.6rem, 2.8vw, 2.2rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #fff 0%, #555 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .tab-nav {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 2.8rem;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 999px;
+    padding: 0.5rem 1.4rem;
+    cursor: none;
+    transition: all 0.2s ease;
+  }
+  .tab-btn:hover {
+    color: var(--white);
+    border-color: rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.04);
+  }
+  .tab-btn.active {
+    color: #111;
+    background: var(--white);
+    border-color: var(--white);
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active {
+    display: grid;
+    gap: 1.5px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .tab-panel.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .tab-panel.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .tab-panel.cols-2 { grid-template-columns: repeat(2, 1fr); }
+
+  .mod-card {
+    background: var(--bg);
+    padding: 2.2rem 2.3rem;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s ease;
+    cursor: default;
+  }
+  .mod-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.032) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .mod-card:hover { background: #161616; }
+  .mod-card:hover::before { opacity: 1; }
+
+  .mod-glow {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.042), transparent 58%);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+  }
+  .mod-card:hover .mod-glow { opacity: 1; }
+
+  .mod-tag {
+    font-size: 0.54rem;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: #2e2e2e;
+    margin-bottom: 0.8rem;
+  }
+  .mod-icon {
+    width: 30px; height: 30px;
+    margin-bottom: 1.1rem;
+    opacity: 0.45;
+    transition: opacity 0.3s;
+  }
+  .mod-card:hover .mod-icon { opacity: 1; }
+  .mod-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.65rem;
+    color: var(--white);
+  }
+  .mod-desc {
+    font-size: 0.71rem;
+    line-height: 1.85;
+    color: #484848;
+    letter-spacing: 0.02em;
+  }
+
+  /* ── PRICING ── */
+  #pricing {
+    padding: 7rem 3rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.06);
+    margin-top: 3.5rem;
+  }
+
+  .price-card {
+    background: var(--bg);
+    padding: 3rem;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s ease;
+  }
+  .price-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .price-card:hover { background: #161616; }
+  .price-card:hover::before { opacity: 1; }
+
+  .price-card-glow {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.038), transparent 55%);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+  }
+  .price-card:hover .price-card-glow { opacity: 1; }
+
+  .price-card.featured {
+    background: #141414;
+  }
+  .price-card.featured::after {
+    content: 'MOST POPULAR';
+    position: absolute;
+    top: 1.4rem; right: 1.4rem;
+    font-size: 0.52rem;
+    letter-spacing: 0.28em;
+    color: var(--muted);
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .price-tier {
+    font-size: 0.6rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .price-amount {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4.5rem;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    background: linear-gradient(175deg, #fff 30%, #555 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.3rem;
+  }
+
+  .price-period {
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    color: #333;
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+  }
+
+  .price-divider {
+    width: 100%;
+    height: 1px;
+    background: rgba(255,255,255,0.06);
+    margin-bottom: 2rem;
+  }
+
+  .price-features {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    margin-bottom: 2.5rem;
+  }
+  .price-features li {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: #505050;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .price-features li::before {
+    content: '';
+    width: 14px; height: 1px;
+    background: #333;
+    display: block;
+    flex-shrink: 0;
+  }
+  .price-features li.included {
+    color: #888;
+  }
+  .price-features li.included::before {
+    background: rgba(255,255,255,0.4);
+  }
+
+  .price-desc {
+    font-size: 0.68rem;
+    line-height: 1.8;
+    color: #363636;
+    letter-spacing: 0.02em;
+    margin-bottom: 2.5rem;
+  }
+
+  .btn-price {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: #111;
+    background: var(--white);
+    padding: 0.85rem 2rem;
+    border-radius: 999px;
+    transition: all 0.25s ease;
+    border: none;
+    cursor: none;
+  }
+  .btn-price:hover {
+    transform: scale(1.02);
+    box-shadow: 0 0 30px rgba(255,255,255,0.18), 0 0 60px rgba(255,255,255,0.07);
+  }
+  .btn-price.ghost {
+    background: transparent;
+    color: var(--white);
+    border: 1px solid rgba(255,255,255,0.14);
+  }
+  .btn-price.ghost:hover {
+    background: rgba(255,255,255,0.06);
+    border-color: rgba(255,255,255,0.3);
+    box-shadow: none;
+  }
+
+  /* ── DISCORD CTA ── */
+  #discord {
+    padding: 10rem 3rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  #discord::before {
+    content: '';
+    position: absolute;
+    width: 900px; height: 450px;
+    background: radial-gradient(ellipse, rgba(255,255,255,0.02) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    pointer-events: none;
+  }
+
+  .discord-eyebrow {
+    font-size: 0.6rem;
+    letter-spacing: 0.4em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+  }
+  .discord-heading {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3.5rem, 9vw, 7rem);
+    letter-spacing: 0.07em;
+    line-height: 1;
+    background: linear-gradient(180deg, #fff 20%, #3a3a3a 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 1.2rem;
+  }
+  .discord-sub {
+    font-size: 0.74rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-bottom: 3rem;
+    line-height: 1.9;
+  }
+
+  .btn-discord {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.74rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--white);
+    background: rgba(255,255,255,0.05);
+    padding: 1rem 2.8rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.14);
+    transition: all 0.3s ease;
+  }
+  .btn-discord:hover {
+    border-color: rgba(255,255,255,0.38);
+    box-shadow: 0 0 45px rgba(255,255,255,0.09), 0 0 90px rgba(255,255,255,0.04);
+    transform: translateY(-2px) scale(1.02);
+    background: rgba(255,255,255,0.08);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid rgba(255,255,255,0.05);
+    padding: 2.2rem 3rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 0.3em;
+    color: rgba(255,255,255,0.22);
+  }
+  .footer-note {
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
+    color: rgba(255,255,255,0.12);
+    text-transform: uppercase;
+  }
+
+  /* ── KEYFRAMES ── */
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(22px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(26px);
+    transition: opacity 0.75s ease, transform 0.75s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    nav, .status-bar { padding-left: 1.2rem; padding-right: 1.2rem; }
+    #about { grid-template-columns: 1fr; gap: 3rem; padding: 5rem 1.5rem; }
+    .about-visual { display: none; }
+    #modules, #pricing { padding: 4rem 1.5rem; }
+    .tab-panel.cols-3, .tab-panel.cols-4 { grid-template-columns: 1fr; }
+    .pricing-grid { grid-template-columns: 1fr; }
+    #discord { padding: 6rem 1.5rem; }
+    footer { flex-direction: column; gap: 0.8rem; padding: 2rem 1.5rem; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-trail" id="cursorTrail"></div>
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <div class="status-item">
+    <div class="status-dot"></div>
+    <span>Client Online</span>
+  </div>
+  <span class="s-sep">|</span>
+  <div class="status-item">
+    <div class="status-dot" style="animation-delay:0.4s"></div>
+    <span>Donut SMP Ready</span>
+  </div>
+  <span class="s-sep">|</span>
+  <div class="status-item">
+    <div class="status-dot" style="animation-delay:0.8s"></div>
+    <span>Undetected</span>
+  </div>
+  <span class="s-sep">|</span>
+  <div class="status-item">
+    <span>v2.4.1</span>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">RUIN <span>CLIENT</span></a>
+  <a href="https://discord.gg/9kQHambUXA" target="_blank" class="nav-discord">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.1 18.079.11 18.1.128 18.114a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+    Join Discord
+  </a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <p class="hero-eyebrow">// Minecraft Hack Client — Donut SMP Edition</p>
+  <h1 class="hero-title">
+    <span class="hero-title-inner">RUIN</span>
+    <span class="hero-title-sub">CLIENT</span>
+  </h1>
+  <p class="hero-desc">Made for Donut SMP cheating</p>
+  <div class="hero-cta">
+    <a href="#pricing" class="btn-primary">Get Access</a>
+    <a href="#modules" class="btn-ghost">See Modules →</a>
+  </div>
+  <div class="scroll-hint">
+    <div class="scroll-line"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="reveal">
+    <div class="about-label">What Is This</div>
+    <h2 class="about-heading">Built to ruin<br>everyone's day.</h2>
+    <p class="about-text">
+      Ruin Client is a <strong>no-bullshit hack client</strong> made specifically for Donut SMP.
+      Not a general purpose client. Not bloated with modules you'll never touch.
+      Built for one server, by people who actually play on it.
+      <br><br>
+      Every single feature exists because someone on Donut needed to get cooked.
+      Crystal timing that doesn't fumble, totem logic that actually saves you,
+      and Donut-specific tools that <strong>no other client bothered to make.</strong>
+      <br><br>
+      If you're on Donut SMP without Ruin, you're just walking loot waiting to happen.
+      Stop being an idiot about it.
+    </p>
+  </div>
+  <div class="about-visual reveal">
+    <div class="ruin-emblem">
+      <div class="emblem-ring"></div>
+      <div class="emblem-ring-2"></div>
+      <div class="emblem-ring-3"></div>
+      <div class="emblem-core">R</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- MODULES -->
+<section id="modules">
+  <div class="section-header reveal">
+    <p class="section-label">// Module Tabs</p>
+    <h2 class="section-title">What's Actually in It</h2>
+  </div>
+
+  <div class="tab-nav reveal">
+    <button class="tab-btn active" data-tab="combat">Combat</button>
+    <button class="tab-btn" data-tab="donut">Donut</button>
+    <button class="tab-btn" data-tab="render">Render</button>
+    <button class="tab-btn" data-tab="misc">Misc</button>
+  </div>
+
+  <!-- COMBAT -->
+  <div class="tab-panel active cols-3" id="tab-combat">
+
+    <div class="mod-card reveal">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// combat</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+      </svg>
+      <h3 class="mod-title">Auto Hit Crystal</h3>
+      <p class="mod-desc">Places and pops end crystals automatically with timing so tight it's genuinely unfair. Your targets will watch their totem pop twice before their brain registers what happened. Disgustingly good.</p>
+    </div>
+
+    <div class="mod-card reveal" style="transition-delay:0.07s">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// combat</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+      <h3 class="mod-title">Auto Totem</h3>
+      <p class="mod-desc">Slaps a totem into your offhand the millisecond you're about to die. Faster than any human reaction. Die? What the hell even is dying? Not happening. Not on this client.</p>
+    </div>
+
+    <div class="mod-card reveal" style="transition-delay:0.14s">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// combat</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <rect x="2" y="7" width="20" height="14" rx="2"/>
+        <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+        <line x1="12" y1="12" x2="12" y2="16"/>
+        <line x1="10" y1="14" x2="14" y2="14"/>
+      </svg>
+      <h3 class="mod-title">Inventory Totem</h3>
+      <p class="mod-desc">Digs through your whole inventory and auto-refills your offhand so you never run dry mid-fight. Because forgetting to manually swap and dying for it is the most embarrassing way to go out.</p>
+    </div>
+
+    <div class="mod-card reveal" style="transition-delay:0.04s">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// combat</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+      </svg>
+      <h3 class="mod-title">Double Hand</h3>
+      <p class="mod-desc">Both hands firing independently at the same time. Crystal and sword. Maximum output, zero downtime. The kind of bullshit that makes people quit the server and go touch some grass.</p>
+    </div>
+
+    <div class="mod-card reveal" style="transition-delay:0.1s">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// combat</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/>
+      </svg>
+      <h3 class="mod-title">Criticals</h3>
+      <p class="mod-desc">Every hit crits. No jumping, no timing, no effort. Just constant full-damage crits on every single swing. Simple, stupid, and absolutely devastating when stacked with everything else.</p>
+    </div>
+
+    <div class="mod-card reveal" style="transition-delay:0.17s">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// combat</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+      </svg>
+      <h3 class="mod-title">Velocity</h3>
+      <p class="mod-desc">Takes knockback and tells it to go screw itself. You stand completely still while everyone around you gets launched across the map. Infuriating to fight against. Perfect for you.</p>
+    </div>
+
+  </div>
+
+  <!-- DONUT -->
+  <div class="tab-panel cols-3" id="tab-donut">
+
+    <div class="mod-card reveal">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// donut</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+        <circle cx="12" cy="10" r="3"/>
+      </svg>
+      <h3 class="mod-title">Chunk Finder</h3>
+      <p class="mod-desc">Locates specific chunk patterns across the Donut SMP map. Bases, stashes, hidden farms — all the places people think nobody will ever find. They were wrong. Nothing stays hidden from Ruin.</p>
+    </div>
+
+    <div class="mod-card reveal" style="transition-delay:0.08s">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// donut</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        <circle cx="11" cy="11" r="3"/>
+      </svg>
+      <h3 class="mod-title">Cluster ESP</h3>
+      <p class="mod-desc">Highlights wherever players are grouping up. Spot coordinated ganks before they happen, or see exactly where the action is so you can go crash it and ruin everyone's plans at once.</p>
+    </div>
+
+    <div class="mod-card reveal" style="transition-delay:0.16s">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// donut</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+        <circle cx="12" cy="12" r="3"/>
+        <line x1="1" y1="1" x2="23" y2="23"/>
+      </svg>
+      <h3 class="mod-title">Sus ESP</h3>
+      <p class="mod-desc">Flags players behaving suspiciously — odd movement patterns, crystal timing, combat that doesn't add up. Spots other cheaters before they spot you. Know your enemies, then go deal with them.</p>
+    </div>
+
+  </div>
+
+  <!-- RENDER -->
+  <div class="tab-panel cols-4" id="tab-render">
+
+    <div class="mod-card reveal">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// render</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>
+      <h3 class="mod-title">ESP</h3>
+      <p class="mod-desc">See players, mobs, and items through every wall on the map. No more getting caught off guard by some rat hiding in their dirt hole. You see everything. They see nothing.</p>
+    </div>
+
+    <div class="mod-card reveal" style="transition-delay:0.06s">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// render</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <line x1="5" y1="12" x2="19" y2="12"/>
+        <polyline points="12 5 19 12 12 19"/>
+      </svg>
+      <h3 class="mod-title">Tracers</h3>
+      <p class="mod-desc">Draws a line from your screen to every nearby player. Never lose track of where someone went. Chase them down, cut them off, or just watch them panic trying to run away.</p>
+    </div>
+
+    <div class="mod-card reveal" style="transition-delay:0.12s">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// render</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+        <circle cx="12" cy="7" r="4"/>
+      </svg>
+      <h3 class="mod-title">Nametags</h3>
+      <p class="mod-desc">Renders clean player nametags through walls with health, distance, and armour info. Know who's weak before you push. Stop wasting crystals on someone who's already about to die anyway.</p>
+    </div>
+
+    <div class="mod-card reveal" style="transition-delay:0.18s">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// render</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <rect x="3" y="3" width="18" height="18" rx="2"/>
+        <circle cx="12" cy="12" r="4"/>
+      </svg>
+      <h3 class="mod-title">Chams</h3>
+      <p class="mod-desc">Renders player models through walls in a custom colour so you can always see exactly where they are and what they're doing. No hiding. Nowhere to go. You already know everything.</p>
+    </div>
+
+  </div>
+
+  <!-- MISC -->
+  <div class="tab-panel cols-4" id="tab-misc">
+
+    <div class="mod-card reveal">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// misc</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M13 12H3"/>
+      </svg>
+      <h3 class="mod-title">Freecam</h3>
+      <p class="mod-desc">Detaches your camera from your body and lets you fly it anywhere on the map. Scout bases, peek around corners, check what's happening without ever putting yourself at risk. Sneaky as hell.</p>
+    </div>
+
+    <div class="mod-card reveal" style="transition-delay:0.06s">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// misc</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="12 6 12 12 16 14"/>
+      </svg>
+      <h3 class="mod-title">Auto XP</h3>
+      <p class="mod-desc">Automatically picks up and uses XP orbs to keep your gear repaired and enchants fresh. Stay in the fight instead of running back to a table like an idiot every five minutes.</p>
+    </div>
+
+    <div class="mod-card reveal" style="transition-delay:0.12s">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// misc</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <path d="M18 8h1a4 4 0 0 1 0 8h-1"/>
+        <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/>
+        <line x1="6" y1="1" x2="6" y2="4"/>
+        <line x1="10" y1="1" x2="10" y2="4"/>
+        <line x1="14" y1="1" x2="14" y2="4"/>
+      </svg>
+      <h3 class="mod-title">Auto Eat</h3>
+      <p class="mod-desc">Eats food automatically when your hunger drops. Never get caught at half a bar in a fight because you forgot to eat like some kind of absolute rookie. Keeps you full, keeps you alive.</p>
+    </div>
+
+    <div class="mod-card reveal" style="transition-delay:0.18s">
+      <div class="mod-glow"></div>
+      <div class="mod-tag">// misc</div>
+      <svg class="mod-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+      </svg>
+      <h3 class="mod-title">Auto Tool</h3>
+      <p class="mod-desc">Switches to the right tool automatically when you mine a block. No more accidentally axing stone or pickaxing wood like a complete muppet. The right tool, every time, without thinking about it.</p>
+    </div>
+
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="section-header reveal">
+    <p class="section-label">// Pricing</p>
+    <h2 class="section-title">Stop Playing Fair</h2>
+  </div>
+
+  <div class="pricing-grid reveal">
+
+    <!-- MONTHLY -->
+    <div class="price-card">
+      <div class="price-card-glow"></div>
+      <div class="price-tier">Monthly</div>
+      <div class="price-amount">$4.99</div>
+      <div class="price-period">per month</div>
+      <div class="price-divider"></div>
+      <p class="price-desc">
+        Dip your toes in. Cancel whenever you want. Full access to every module — no feature locks, no bullshit upsells.
+        Pay as long as it's worth it to you.
+      </p>
+      <ul class="price-features">
+        <li class="included">All Combat modules</li>
+        <li class="included">All Donut modules</li>
+        <li class="included">All Render modules</li>
+        <li class="included">All Misc modules</li>
+        <li class="included">Discord access & support</li>
+        <li class="included">All future updates</li>
+      </ul>
+      <a href="https://discord.gg/9kQHambUXA" target="_blank" class="btn-price ghost">Subscribe Monthly</a>
+    </div>
+
+    <!-- LIFETIME -->
+    <div class="price-card featured">
+      <div class="price-card-glow"></div>
+      <div class="price-tier">Lifetime</div>
+      <div class="price-amount">$14.99</div>
+      <div class="price-period">one-time payment</div>
+      <div class="price-divider"></div>
+      <p class="price-desc">
+        Pay once, own it forever. Every update, every new module, every future tab we add — all yours.
+        Three months in you've already made your money back. After that it's free kills on repeat.
+      </p>
+      <ul class="price-features">
+        <li class="included">All Combat modules</li>
+        <li class="included">All Donut modules</li>
+        <li class="included">All Render modules</li>
+        <li class="included">All Misc modules</li>
+        <li class="included">Discord access & support</li>
+        <li class="included">All future updates — forever</li>
+      </ul>
+      <a href="https://discord.gg/9kQHambUXA" target="_blank" class="btn-price">Get Lifetime Access</a>
+    </div>
+
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- DISCORD CTA -->
+<section id="discord">
+  <p class="discord-eyebrow reveal">// Still thinking about it?</p>
+  <h2 class="discord-heading reveal">GET IN.</h2>
+  <p class="discord-sub reveal">
+    Purchase, download, configs, and support all happen in Discord.<br>
+    No gatekeeping. No waiting. Just get in and start winning.
+  </p>
+  <div class="reveal">
+    <a href="https://discord.gg/9kQHambUXA" target="_blank" class="btn-discord">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.1 18.079.11 18.1.128 18.114a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+      discord.gg/9kQHambUXA
+    </a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">RUIN CLIENT</div>
+  <div class="footer-note">Made for Donut SMP &nbsp;·&nbsp; Not affiliated with Donut SMP</div>
+</footer>
+
+<script>
+  // Cursor
+  const cursor = document.getElementById('cursor');
+  const trail = document.getElementById('cursorTrail');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+    setTimeout(() => {
+      trail.style.left = e.clientX + 'px';
+      trail.style.top = e.clientY + 'px';
+    }, 85);
+  });
+  document.querySelectorAll('a, button').forEach(el => {
+    el.addEventListener('mouseenter', () => cursor.style.transform = 'translate(-50%,-50%) scale(2.2)');
+    el.addEventListener('mouseleave', () => cursor.style.transform = 'translate(-50%,-50%) scale(1)');
+  });
+
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      const panel = document.getElementById('tab-' + btn.dataset.tab);
+      panel.classList.add('active');
+      panel.querySelectorAll('.reveal').forEach(el => {
+        el.classList.remove('visible');
+        requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('visible')));
+      });
+    });
+  });
+
+  // Scroll reveal
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+  document.querySelectorAll('.reveal').forEach(r => obs.observe(r));
+</script>
+</body>
+</html>
